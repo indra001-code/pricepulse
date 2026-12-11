@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+# Keep environment templates out of the repository as requested.
+.env.example
+.DS_Store
+*.log

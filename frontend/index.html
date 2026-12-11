@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PricePulse — Smart Price Intelligence &amp; Deal Finder</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" id="brand-home">
+        <img src="/assets/logo.svg" class="brand-logo-clean" alt="PricePulse Logo" />
+        <div>
+          <span class="brand-name">PricePulse</span>
+          <span class="brand-tag">Smart Price Intelligence</span>
+        </div>
+      </div>
+
+      <nav class="top-nav" id="nav-menu">
+        <button class="nav-pill active" data-page="dashboard">Discover</button>
+        <button class="nav-pill" data-page="add-product">Add Product</button>
+        <button class="nav-pill" data-page="tracked-products">Tracked</button>
+        <button class="nav-pill" data-page="price-history">History</button>
+        <button class="nav-pill" data-page="price-analytics">Compare</button>
+        <button class="nav-pill" data-page="notifications">Alerts &amp; Email</button>
+      </nav>
+
+      <button type="button" id="theme-toggle-btn" class="theme-pill" title="Switch Light / Dark Mode">
+        🌙 Dark
+      </button>
+    </div>
+  </header>
+
+  <main class="page-container">
+    <div id="global-alert" class="banner hidden"></div>
+
+    <!-- PAGE 1: DISCOVER & ANALYZE -->
+    <section id="page-dashboard" class="page active">
+      <div class="hero-banner">
+        <div class="hero-glow"></div>
+        <div class="hero-content">
+          <h1>Never overpay again —<br />track every price drop smoothly.</h1>
+          <p>Search 17,500+ smartphones, electronics &amp; vehicles or paste a product link to see price history, buy score, honest reviews, and cheapest stores.</p>
+
+          <div class="hero-search-pill">
+            <span class="search-icon">🔍</span>
+            <div class="search-autocomplete">
+              <input
+                type="text"
+                id="hero-search-input"
+                placeholder="Search product name or paste product link (https://...)"
+                autocomplete="off"
+              />
+              <div id="hero-suggestions" class="suggestions-box hidden"></div>
+            </div>
+            <button id="btn-hero-analyze" class="btn btn-hero">Analyze Price</button>
+          </div>
+          <div id="catalog-status-badge" class="hero-meta">Loading product catalog...</div>
+        </div>
+      </div>
+
+      <!-- Quick Shortcut Cards -->
+      <div class="shortcut-row">
+        <button type="button" class="shortcut-card sc-mint" data-dealfilter="biggest_drops">
+          <span class="sc-icon">📉</span>
+          <div>
+            <strong>Biggest Price Drops</strong>
+            <span>Top 35%+ genuine discounts</span>
+          </div>
+          <span class="sc-arrow">→</span>
+        </button>
+        <button type="button" class="shortcut-card sc-sky" data-dealfilter="top_rated">
+          <span class="sc-icon">⭐</span>
+          <div>
+            <strong>Top Rated Public Picks</strong>
+            <span>4.2★+ buyer-tested products</span>
+          </div>
+          <span class="sc-arrow">→</span>
+        </button>
+        <button type="button" class="shortcut-card sc-peach" data-dealfilter="best_score">
+          <span class="sc-icon">🎯</span>
+          <div>
+            <strong>Highest Deal Scores</strong>
+            <span>Best time-to-buy picks</span>
+          </div>
+          <span class="sc-arrow">→</span>
+        </button>
+      </div>
+
+      <!-- QUICK TRACK CARD (When searching any product not yet in local datasets) -->
+      <div id="quick-track-box" class="bubble-card hidden">
+        <div class="graph-header">
+          <div>
+            <span class="pill pill-sky">New Product</span>
+            <h3 id="qt-title" class="mt-16">Product Name</h3>
+            <p class="muted-text">Not yet in the 8,853-product local catalog or MongoDB. Check live platform links below or add its price to start tracking its history.</p>
+          </div>
+        </div>
+        <div id="qt-store-links" class="platform-pills mb-12"></div>
+        <form id="form-quick-track" class="form-row-inline mt-16">
+          <input type="text" id="qt-store" placeholder="Store (e.g., Amazon.in)" value="Amazon.in" required />
+          <input type="number" id="qt-price" min="1" step="0.01" placeholder="Current Price (₹) *" required />
+          <input type="number" id="qt-mrp" min="0" step="0.01" placeholder="MRP / Peak Price (₹)" />
+          <input type="number" id="qt-target" min="0" step="0.01" placeholder="Target Alert (₹)" />
+          <input type="url" id="qt-url" placeholder="Product Link (optional)" />
+          <button type="submit" class="btn btn-primary">Start Tracking</button>
+        </form>
+      </div>
+
+      <!-- PRODUCT ANALYZER WORKSPACE -->
+      <div id="analyzer-result" class="analyzer-section hidden">
+        <div class="bubble-card product-hero-card">
+          <div class="product-hero-left">
+            <img id="an-img" class="product-thumb hidden" alt="Product" />
+            <div>
+              <div class="badge-row">
+                <span id="an-category" class="pill pill-sky">Category</span>
+                <span id="an-source-badge" class="pill pill-soft">Catalog Preview</span>
+                <span id="an-verdict" class="pill pill-mint">Good Deal</span>
+              </div>
+              <h2 id="an-title">Product Name</h2>
+              <div class="price-summary-strip">
+                <div><span class="mini-label">Current</span><strong id="an-current" class="price-big">₹0</strong></div>
+                <div><span class="mini-label">Lowest</span><strong id="an-min" class="text-mint">₹0</strong></div>
+                <div><span class="mini-label">Average</span><strong id="an-avg">₹0</strong></div>
+                <div><span class="mini-label">Highest</span><strong id="an-max" class="text-rose">₹0</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="product-hero-actions">
+            <a id="an-ext-link" href="#" target="_blank" rel="noopener" class="btn btn-soft hidden">Open Product Link ↗</a>
+            <div class="track-pill-group">
+              <input type="number" id="an-target-input" min="1" step="1" placeholder="Target ₹" />
+              <button id="btn-an-track" class="btn btn-primary">Track Price</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Single Clean Price History Graph + Semi-Circular Buy Score Gauge -->
+        <div class="insight-split">
+          <div class="bubble-card graph-card">
+            <div class="graph-header">
+              <div>
+                <h3>Price History</h3>
+                <p id="an-extremes-sub" class="muted-text">All-time low: ₹0 · All-time high: ₹0</p>
+              </div>
+              <div class="timeframe-pills" id="an-timeframe-pills">
+                <button type="button" class="tf-btn active" data-days="0">All</button>
+                <button type="button" class="tf-btn" data-days="90">3M</button>
+                <button type="button" class="tf-btn" data-days="30">1M</button>
+              </div>
+            </div>
+            <div id="an-rise-fall-chart" class="chart-box"></div>
+          </div>
+
+          <div class="bubble-card gauge-card">
+            <h3>Good time to buy?</h3>
+            <div id="buy-score-gauge" class="semi-gauge-wrap"></div>
+            <div id="buy-verdict-box" class="verdict-call"></div>
+          </div>
+        </div>
+
+        <!-- Deal Score Breakup (4 Circular Rings /25) -->
+        <div class="bubble-card">
+          <div class="breakup-head">
+            <div>
+              <h3>Deal Score Breakup</h3>
+              <p class="muted-text">How this price rates against historical highs, lows, and averages</p>
+            </div>
+            <div id="deal-score-mini-ring"></div>
+          </div>
+          <div id="deal-breakup-grid" class="breakup-grid"></div>
+        </div>
+
+        <!-- Platform Comparison (Cheapest Store) + Honest Public Review -->
+        <div class="two-col-cards">
+          <div class="bubble-card">
+            <h3>Where to Buy Cheapest</h3>
+            <p class="muted-text mb-12">Lowest recorded store prices &amp; direct platform comparison links</p>
+            <div id="platform-offers-list" class="offers-list"></div>
+            <div class="mt-16">
+              <span class="mini-label mb-8">Check live prices on platforms:</span>
+              <div id="platform-search-links" class="platform-pills"></div>
+            </div>
+          </div>
+
+          <div class="bubble-card">
+            <div class="review-head">
+              <div>
+                <h3>Customer Reviews (Amazon, Flipkart &amp; Stores)</h3>
+                <p id="review-mode-note" class="muted-text">Original store ratings &amp; buyer sentiment</p>
+              </div>
+              <div id="review-rating-badge" class="rating-pill">★ —</div>
+            </div>
+            <p id="review-summary-text" class="review-summary"></p>
+            <div id="extracted-reviews-list" class="reviews-feed hidden"></div>
+            <div class="pros-cons-grid">
+              <div class="pros-box">
+                <strong>What buyers like</strong>
+                <ul id="review-pros"></ul>
+              </div>
+              <div class="cons-box">
+                <strong>Things to watch</strong>
+                <ul id="review-cons"></ul>
+              </div>
+            </div>
+
+            <div class="mt-16">
+              <span class="mini-label mb-8">Read original customer reviews on:</span>
+              <div id="store-review-links" class="platform-pills"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Specifications -->
+        <div class="bubble-card">
+          <h3>Product Specifications</h3>
+          <div id="specs-table" class="specs-list"></div>
+        </div>
+      </div>
+
+      <!-- LATEST DEALS EXPLORER (Filters + Bubbly Product Cards) -->
+      <div class="deals-section">
+        <div class="section-title-row">
+          <div>
+            <span class="eyebrow">LATEST DEALS</span>
+            <h2>Today's best deals from product datasets</h2>
+            <p id="deals-count-label" class="muted-text">Loading deals...</p>
+          </div>
+          <div class="kpi-mini-row">
+            <span class="kpi-chip">Tracked: <strong id="kpi-total">0</strong></span>
+            <span class="kpi-chip chip-mint">Below Target: <strong id="kpi-below">0</strong></span>
+            <span class="kpi-chip chip-sky">Dropping: <strong id="kpi-decreasing">0</strong></span>
+            <span class="kpi-chip chip-rose">Rising: <strong id="kpi-increasing">0</strong></span>
+          </div>
+        </div>
+
+        <div class="deals-layout">
+          <aside class="bubble-card filter-sidebar">
+            <h3>Filters</h3>
+            <div class="filter-group">
+              <span class="mini-label">Deal Type</span>
+              <label class="filter-opt"><input type="radio" name="dealType" value="" checked /> All Deals</label>
+              <label class="filter-opt"><input type="radio" name="dealType" value="biggest_drops" /> Biggest Drops (35%+)</label>
+              <label class="filter-opt"><input type="radio" name="dealType" value="top_rated" /> Top Rated (4.2★+)</label>
+              <label class="filter-opt"><input type="radio" name="dealType" value="best_score" /> Highest Deal Score</label>
+            </div>
+            <div class="filter-group">
+              <span class="mini-label">Categories</span>
+              <div id="deal-categories-list" class="cat-filter-list"></div>
+            </div>
+          </aside>
+
+          <div>
+            <div id="deals-cards-grid" class="deals-grid"></div>
+            <div class="load-more-wrap">
+              <button id="btn-load-more-deals" class="btn btn-soft">Load More Deals</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM OF PAGE: COMMUNITY FEEDBACK SECTION -->
+      <div id="page-bottom-feedback" class="bubble-card bottom-feedback-section">
+        <div class="review-head">
+          <div>
+            <span class="eyebrow">USER FEEDBACK</span>
+            <h3>Share Your Experience &amp; Feedback (<span id="user-reviews-count">0</span>)</h3>
+            <p class="muted-text">Leave honest feedback on PricePulse or the product you checked.</p>
+          </div>
+        </div>
+        <div id="user-reviews-list" class="reviews-feed"></div>
+        <form id="form-submit-review" class="feedback-form">
+          <div class="form-row-inline">
+            <input type="text" id="rev-author" placeholder="Your Name" />
+            <select id="rev-rating">
+              <option value="5">5 ★ Excellent</option>
+              <option value="4" selected>4 ★ Good</option>
+              <option value="3">3 ★ Average</option>
+              <option value="2">2 ★ Below Avg</option>
+              <option value="1">1 ★ Poor</option>
+            </select>
+            <input type="text" id="rev-comment" placeholder="Write your feedback here..." style="flex: 2; min-width: 240px;" required />
+            <button type="submit" class="btn btn-primary">Post Feedback</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- PAGE 2: ADD PRODUCT -->
+    <section id="page-add-product" class="page">
+      <div class="page-head">
+        <h2>Add Product</h2>
+        <p class="muted-text">Add products via URL auto-extraction, dataset search, manual entry, or CSV import.</p>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="tab-url">By Product Link</button>
+        <button class="tab-btn" data-tab="tab-manual">Manual Entry</button>
+        <button class="tab-btn" data-tab="tab-csv">CSV Upload</button>
+        <button class="tab-btn" data-tab="tab-kaggle">Kaggle Dataset</button>
+      </div>
+
+      <div id="tab-url" class="tab-panel active">
+        <div class="bubble-card">
+          <h3>Paste Any Product Link</h3>
+          <p class="muted-text mb-12">Auto-extracts product title and price using Requests + BeautifulSoup4, or lets you fill details manually if blocked.</p>
+          <div class="form-row-inline">
+            <input type="url" id="scrape-url-input" placeholder="https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html" />
+            <button id="btn-scrape-preview" class="btn btn-soft">Fetch Details</button>
+          </div>
+          <form id="form-url-save" class="mt-16">
+            <div class="form-grid-2">
+              <div class="form-group"><label>Product Name *</label><input type="text" id="url-prod-name" required /></div>
+              <div class="form-group"><label>Store / Platform *</label><input type="text" id="url-prod-store" required /></div>
+              <div class="form-group"><label>Current Price *</label><input type="number" id="url-prod-price" min="0.01" step="0.01" required /></div>
+              <div class="form-group"><label>Target Price (optional)</label><input type="number" id="url-prod-target" min="0" step="0.01" /></div>
+            </div>
+            <button type="submit" class="btn btn-primary">Save to MongoDB</button>
+          </form>
+        </div>
+      </div>
+
+      <div id="tab-manual" class="tab-panel">
+        <div class="bubble-card">
+          <h3>Manual Product Entry</h3>
+          <form id="form-manual-product">
+            <div class="form-grid-2">
+              <div class="form-group"><label>Product Name *</label><input type="text" id="man-name" required /></div>
+              <div class="form-group"><label>Store / Platform *</label><input type="text" id="man-store" required /></div>
+              <div class="form-group"><label>Category</label><input type="text" id="man-category" value="Electronics" /></div>
+              <div class="form-group"><label>Product Link (optional)</label><input type="url" id="man-url" /></div>
+              <div class="form-group"><label>Current Price (₹) *</label><input type="number" id="man-current" min="1" step="0.01" required /></div>
+              <div class="form-group"><label>MRP / Previous Price (₹)</label><input type="number" id="man-prev" min="0" step="0.01" /></div>
+              <div class="form-group"><label>Target Price (₹)</label><input type="number" id="man-target" min="0" step="0.01" /></div>
+            </div>
+            <button type="submit" class="btn btn-primary">Add Product</button>
+          </form>
+        </div>
+      </div>
+
+      <div id="tab-csv" class="tab-panel">
+        <div class="bubble-card">
+          <h3>Upload Price History CSV</h3>
+          <p class="muted-text mb-12">Required columns: <code>product_name, store, price, date</code>.</p>
+          <div class="form-row-inline">
+            <input type="file" id="csv-file-input" accept=".csv" />
+            <button id="btn-csv-preview" class="btn btn-soft">Preview &amp; Clean</button>
+            <button id="btn-csv-import" class="btn btn-primary">Import to MongoDB</button>
+            <button id="btn-csv-sample" class="btn btn-soft">Import Sample CSV</button>
+          </div>
+          <div id="csv-stats-row" class="stats-strip hidden mt-16">
+            <span class="kpi-chip">Total: <strong id="cs-total">0</strong></span>
+            <span class="kpi-chip chip-mint">Valid: <strong id="cs-valid">0</strong></span>
+            <span class="kpi-chip">Missing: <strong id="cs-miss">0</strong></span>
+            <span class="kpi-chip">Bad Price: <strong id="cs-price">0</strong></span>
+            <span class="kpi-chip">Bad Date: <strong id="cs-date">0</strong></span>
+            <span class="kpi-chip">Duplicates: <strong id="cs-dup">0</strong></span>
+          </div>
+          <div class="table-wrap mt-16" id="csv-preview-table"></div>
+        </div>
+      </div>
+
+      <div id="tab-kaggle" class="tab-panel">
+        <div class="bubble-card">
+          <h3>Import Dataset via KaggleHub</h3>
+          <p class="muted-text mb-12">Download a public Kaggle dataset directly using <code>kagglehub.dataset_download()</code> and refresh the searchable catalog.</p>
+          <form id="form-kaggle-import" class="form-row-inline">
+            <input type="text" id="kaggle-slug-input" value="ahmedgmy/cars-raw-dataset" placeholder="owner/dataset-slug" required />
+            <button type="submit" class="btn btn-primary">Download &amp; Load Kaggle Dataset</button>
+          </form>
+          <div id="kaggle-result-box" class="mt-16 hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 3: TRACKED PRODUCTS -->
+    <section id="page-tracked-products" class="page">
+      <div class="page-head">
+        <h2>My Tracked Products</h2>
+        <p class="muted-text">Manage monitored items in MongoDB, run price checks, update target alerts, or open product links.</p>
+      </div>
+      <div id="tracked-cards-grid" class="deals-grid"></div>
+    </section>
+
+    <!-- PAGE 4: PRICE HISTORY -->
+    <section id="page-price-history" class="page">
+      <div class="page-head">
+        <h2>Price History</h2>
+        <p class="muted-text">Filter recorded prices by product, store, or date range and export CSV reports.</p>
+      </div>
+      <div class="bubble-card">
+        <div class="form-grid-4">
+          <div class="form-group"><label>Product</label><select id="hist-product"><option value="All">All</option></select></div>
+          <div class="form-group"><label>Store</label><select id="hist-store"><option value="All">All</option></select></div>
+          <div class="form-group"><label>Start Date</label><input type="date" id="hist-start" /></div>
+          <div class="form-group"><label>End Date</label><input type="date" id="hist-end" /></div>
+        </div>
+        <div class="form-row-inline">
+          <button id="btn-hist-apply" class="btn btn-primary">Apply Filters</button>
+          <button id="btn-hist-export" class="btn btn-soft">Export CSV</button>
+        </div>
+      </div>
+      <div class="stats-strip">
+        <span class="kpi-chip">Highest: <strong id="h-max">₹0</strong></span>
+        <span class="kpi-chip chip-mint">Lowest: <strong id="h-min">₹0</strong></span>
+        <span class="kpi-chip chip-sky">Average: <strong id="h-avg">₹0</strong></span>
+        <span class="kpi-chip">Latest: <strong id="h-latest">₹0</strong></span>
+      </div>
+      <div class="bubble-card">
+        <div id="hist-chart" class="chart-box-lg"></div>
+      </div>
+      <div class="bubble-card">
+        <h3>Price Records Log</h3>
+        <div class="table-wrap" id="hist-table"></div>
+      </div>
+    </section>
+
+    <!-- PAGE 5: COMPARE PRODUCTS -->
+    <section id="page-price-analytics" class="page">
+      <div class="page-head">
+        <h2>Compare Products &amp; Stores</h2>
+        <p class="muted-text">Side-by-side comparison of lowest, average, latest, and highest prices.</p>
+      </div>
+      <div class="bubble-card">
+        <div id="comp-chips" class="chip-grid mb-12"></div>
+        <button id="btn-run-compare" class="btn btn-primary mb-12">Compare Selected</button>
+        <div id="comp-bar-chart" class="chart-box-lg"></div>
+        <div class="table-wrap mt-16" id="comp-table"></div>
+      </div>
+    </section>
+
+    <!-- PAGE 6: ALERTS & EMAIL -->
+    <section id="page-notifications" class="page">
+      <div class="page-head">
+        <h2>Alerts &amp; Email Settings</h2>
+        <p class="muted-text">Configure target price email notifications via SMTP environment variables.</p>
+      </div>
+      <div class="two-col-cards">
+        <div class="bubble-card">
+          <h3>Email Alert Preferences</h3>
+          <form id="form-notif-settings">
+            <div class="form-group"><label>Notification Email</label><input type="email" id="notif-email" placeholder="you@example.com" /></div>
+            <div class="form-group">
+              <label class="filter-opt"><input type="checkbox" id="notif-enabled" checked /> Enable email alerts when price drops below target</label>
+            </div>
+            <div class="form-row-inline">
+              <button type="submit" class="btn btn-primary">Save Settings</button>
+              <button type="button" id="btn-test-email" class="btn btn-soft">Send Test Email</button>
+            </div>
+          </form>
+          <p id="smtp-status-box" class="muted-text mt-16"></p>
+        </div>
+        <div class="bubble-card">
+          <h3>Active Target Rules</h3>
+          <div class="table-wrap" id="active-targets-table"></div>
+        </div>
+      </div>
+      <div class="bubble-card">
+        <h3>Triggered Notifications Log</h3>
+        <div class="table-wrap" id="notif-log-table"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="action-modal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="bubble-card modal-card">
+      <h3 id="modal-title">Update Product</h3>
+      <form id="modal-form">
+        <input type="hidden" id="modal-mode" />
+        <input type="hidden" id="modal-name" />
+        <input type="hidden" id="modal-store" />
+        <div class="form-group">
+          <label id="modal-label">New Value</label>
+          <input type="number" id="modal-input" min="0.01" step="0.01" required />
+        </div>
+        <div class="form-row-inline">
+          <button type="submit" class="btn btn-primary">Save</button>
+          <button type="button" id="btn-modal-cancel" class="btn btn-soft">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Floating Robotic Face Button & Live API Switcher Panel -->
+  <button id="robot-api-btn" class="robot-fab" title="API &amp; AI Control Hub" aria-label="API Control Hub">
+    <span id="robot-hit-dot" class="robot-pulse-dot"></span>
+    <svg viewBox="0 0 64 64" width="34" height="34" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <line x1="32" y1="7" x2="32" y2="15" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>
+      <circle cx="32" cy="6" r="3.5" fill="#38bdf8"/>
+      <rect x="13" y="15" width="38" height="32" rx="12" fill="#ffffff"/>
+      <rect x="18" y="21" width="28" height="15" rx="6" fill="#0f172a"/>
+      <circle cx="26" cy="28.5" r="3.2" fill="#38bdf8"/>
+      <circle cx="38" cy="28.5" r="3.2" fill="#38bdf8"/>
+      <path d="M25 40 C28 43, 36 43, 39 40" stroke="#1d4ed8" stroke-width="2.8" stroke-linecap="round"/>
+      <rect x="8" y="25" width="5" height="12" rx="2.5" fill="#bae6fd"/>
+      <rect x="51" y="25" width="5" height="12" rx="2.5" fill="#bae6fd"/>
+    </svg>
+  </button>
+
+  <div id="robot-api-panel" class="robot-drawer hidden">
+    <div class="robot-drawer-head">
+      <div>
+        <strong>API &amp; AI Switcher</strong>
+        <span id="bot-db-status" class="mini-label">Checking backend...</span>
+      </div>
+      <button type="button" id="btn-close-robot" class="btn btn-sm btn-soft">✕</button>
+    </div>
+
+    <div class="robot-drawer-body">
+      <div class="form-group">
+        <label>Backend API Endpoint</label>
+        <div class="form-row-inline">
+          <input type="text" id="bot-api-base" placeholder="Default (same origin)" />
+          <button type="button" id="btn-apply-api-base" class="btn btn-sm btn-primary">Switch</button>
+        </div>
+      </div>
+
+      <form id="form-bot-config">
+        <div class="form-group">
+          <label>AI Review Provider</label>
+          <select id="bot-llm-mode">
+            <option value="auto">Auto (Gemini → Groq → Data Summary)</option>
+            <option value="gemini">Gemini Only</option>
+            <option value="groq">Groq Only</option>
+            <option value="data_summary">Data Summary Only</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Gemini API Key <span id="bot-gemini-stat" class="muted-text"></span></label>
+          <input type="password" id="bot-gemini-key" placeholder="Paste new GEMINI_API_KEY to switch" />
+        </div>
+        <div class="form-group">
+          <label>Groq API Key <span id="bot-groq-stat" class="muted-text"></span></label>
+          <input type="password" id="bot-groq-key" placeholder="Paste new GROQ_API_KEY to switch" />
+        </div>
+        <div class="form-group">
+          <label>SerpApi Key <span id="bot-serp-stat" class="muted-text"></span></label>
+          <input type="password" id="bot-serp-key" placeholder="Paste new SERPAPI_KEY to switch" />
+        </div>
+        <button type="submit" class="btn btn-sm btn-primary" style="width:100%;">Save &amp; Switch API Keys</button>
+      </form>
+
+      <div class="mt-16">
+        <span class="mini-label mb-8">Live API Hits (<span id="bot-hit-count">0</span>)</span>
+        <div id="bot-api-log" class="api-log-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/charts.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
